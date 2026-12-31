@@ -469,6 +469,155 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .hidden { display: none !important; }
+
+    /* PDF 报表预览页与 A4 打印排版 */
+    .pdf-modal {
+      position: fixed; inset: 0;
+      background: var(--bg);
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+    }
+    .pdf-modal.open { display: flex; }
+    .pdf-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 16px 10px;
+      background: var(--sheet-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 0.5px solid var(--sep);
+      gap: 10px;
+    }
+    .pdf-seg {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--fill);
+      padding: 2px;
+      border-radius: 8px;
+    }
+    .pdf-seg button {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .pdf-seg button.active {
+      background: var(--seg-thumb);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+    .pdf-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+    .pdf-hint {
+      max-width: 680px;
+      margin: 0 auto 10px;
+      font-size: 12px;
+      color: var(--sub);
+      text-align: center;
+      line-height: 1.5;
+    }
+    .pdf-paper {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      color: #111111;
+      border-radius: 12px;
+      padding: 24px 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+    .rpt-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1.5px solid #111111;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .rpt-title { font-size: 20px; font-weight: 700; margin: 0; color: #000000; }
+    .rpt-period { font-size: 12px; color: #555555; margin-top: 3px; }
+    .rpt-meta { font-size: 11px; color: #666666; text-align: right; }
+    .rpt-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid #D1D5DB;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .rpt-box {
+      padding: 8px 10px;
+      border-right: 1px solid #E5E7EB;
+      background: #F9FAFB;
+    }
+    .rpt-box:last-child { border-right: none; background: #F3F4F6; }
+    .rpt-box-label { font-size: 11px; color: #6B7280; }
+    .rpt-box-val { font-size: 16px; font-weight: 700; color: #111111; margin-top: 2px; }
+    .rpt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      color: #111111;
+    }
+    .rpt-table th, .rpt-table td {
+      border: 1px solid #D1D5DB;
+      padding: 7px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .rpt-table th {
+      background: #F3F4F6;
+      font-weight: 600;
+      color: #374151;
+      white-space: nowrap;
+    }
+    .rpt-table td.num, .rpt-table th.num { text-align: right; white-space: nowrap; }
+    .rpt-table td.center, .rpt-table th.center { text-align: center; white-space: nowrap; }
+    .rpt-table tfoot td {
+      background: #F9FAFB;
+      font-weight: 700;
+    }
+    .rpt-foot {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #6B7280;
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #FFFFFF !important; padding: 0 !important; }
+      .app, .sheet-mask, .toast, .pdf-topbar, .pdf-hint { display: none !important; }
+      .pdf-modal {
+        position: static !important;
+        display: block !important;
+        background: #FFFFFF !important;
+      }
+      .pdf-scroll { overflow: visible !important; padding: 0 !important; }
+      .pdf-paper {
+        max-width: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+      }
+      .rpt-table thead { display: table-header-group; }
+      .rpt-table tr { break-inside: avoid; page-break-inside: avoid; }
+      .rpt-box, .rpt-table th, .rpt-table tfoot td {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
   </style>
 </head>
 <body>
@@ -600,7 +749,8 @@
     <div class="sheet-wrap">
       <div class="sheet-group">
         <div class="sheet-tip">数据自动离线保存在本机，断网永久可用</div>
-        <button type="button" class="sheet-btn" id="exportCsvBtn">导出表格 (.csv)</button>
+        <button type="button" class="sheet-btn" id="openPdfBtn" style="font-weight:600">导出 PDF 表格 (.pdf)</button>
+        <button type="button" class="sheet-btn" id="exportCsvBtn">导出 Excel 表格 (.csv)</button>
         <button type="button" class="sheet-btn" id="exportJsonBtn">导出备份 (.json)</button>
         <label class="sheet-btn" style="cursor:pointer">
           <span>恢复备份 (.json)</span>
@@ -609,6 +759,22 @@
         <button type="button" class="sheet-btn" id="checkUpdateBtn">检查界面更新</button>
       </div>
       <button type="button" class="sheet-btn sheet-cancel" id="closeBackupBtn">取消</button>
+    </div>
+  </div>
+
+  <!-- PDF 表格预览与导出浮层 -->
+  <div class="pdf-modal" id="pdfModal" role="dialog" aria-modal="true">
+    <div class="pdf-topbar">
+      <button type="button" class="text-btn" id="closePdfBtn">关闭</button>
+      <div class="pdf-seg">
+        <button type="button" class="active" id="pdfScopeMonthBtn">当月报表</button>
+        <button type="button" id="pdfScopeAllBtn">全部记录</button>
+      </div>
+      <button type="button" class="text-btn" id="printPdfBtn" style="font-weight:600">导出 PDF</button>
+    </div>
+    <div class="pdf-scroll">
+      <div class="pdf-hint">iPhone 点打印页顶部「分享」图标即可存储为 PDF 到文件或发微信；安卓 / 电脑选「另存为 PDF」</div>
+      <div class="pdf-paper" id="pdfPaper"></div>
     </div>
   </div>
 
@@ -1078,6 +1244,132 @@
       triggerDownload(`加班明细_${formatDateStr(new Date())}.csv`, '\uFEFF' + [header.join(','), ...rows].join('\r\n'), 'text/csv;charset=utf-8');
       backupModal.classList.remove('open');
       showToast('已导出表格');
+    });
+
+    // --- PDF 报表预览与导出 ---
+    const pdfModal = $('pdfModal');
+    const pdfPaper = $('pdfPaper');
+    const pdfScopeMonthBtn = $('pdfScopeMonthBtn');
+    const pdfScopeAllBtn = $('pdfScopeAllBtn');
+    let pdfScope = 'month';
+
+    function renderPdfReport() {
+      const ymPrefix = viewYear + '-' + pad2(viewMonth);
+      const list = (pdfScope === 'month'
+        ? records.filter((r) => String(r.date || '').startsWith(ymPrefix))
+        : [...records]
+      ).sort((a, b) => a.date !== b.date ? a.date.localeCompare(b.date) : (a.createdAt || 0) - (b.createdAt || 0));
+
+      let weekdaySum = 0;
+      let restdaySum = 0;
+      let totalSum = 0;
+      for (const r of list) {
+        const h = Number(r.hours) || 0;
+        totalSum += h;
+        if (r.tag === 'weekend' || r.tag === 'holiday') restdaySum += h;
+        else weekdaySum += h;
+      }
+
+      const periodLabel = pdfScope === 'month' ? `${viewYear}年${pad2(viewMonth)}月` : '全部历史记录';
+      const rowsHtml = list.length
+        ? list.map((r, i) => {
+            const timeText = (r.mode === 'time' && r.startTime && r.endTime)
+              ? `${escapeHtml(r.startTime)}–${r.crossDay ? '次日' : ''}${escapeHtml(r.endTime)}${r.breakMinutes ? ` (扣${r.breakMinutes}分)` : ''}`
+              : '直接填报';
+            return `
+              <tr>
+                <td class="center">${i + 1}</td>
+                <td class="center">${escapeHtml(r.date)}</td>
+                <td class="center">${WEEK_NAMES[getWeekdayIndex(r.date)] || ''}</td>
+                <td class="center">${TAG_LABELS[r.tag] || '工作日'}</td>
+                <td>${timeText}</td>
+                <td class="num">${fmtNum(r.hours)}</td>
+                <td>${escapeHtml(r.note || '-')}</td>
+              </tr>`;
+          }).join('')
+        : `<tr><td colspan="7" class="center" style="padding:22px;color:#6B7280">该统计周期暂无加班记录</td></tr>`;
+
+      pdfPaper.innerHTML = `
+        <div class="rpt-head">
+          <div>
+            <h2 class="rpt-title">加班时长统计表</h2>
+            <div class="rpt-period">统计周期：${periodLabel}</div>
+          </div>
+          <div class="rpt-meta">生成日期：${formatDateStr(new Date())}</div>
+        </div>
+        <div class="rpt-summary">
+          <div class="rpt-box">
+            <div class="rpt-box-label">记录次数</div>
+            <div class="rpt-box-val">${list.length} 次</div>
+          </div>
+          <div class="rpt-box">
+            <div class="rpt-box-label">工作日加班</div>
+            <div class="rpt-box-val">${fmtNum(weekdaySum)} h</div>
+          </div>
+          <div class="rpt-box">
+            <div class="rpt-box-label">周末 / 节假日</div>
+            <div class="rpt-box-val">${fmtNum(restdaySum)} h</div>
+          </div>
+          <div class="rpt-box">
+            <div class="rpt-box-label">合计总时长</div>
+            <div class="rpt-box-val">${fmtNum(totalSum)} h</div>
+          </div>
+        </div>
+        <table class="rpt-table">
+          <thead>
+            <tr>
+              <th class="center" style="width:38px">序号</th>
+              <th class="center" style="width:88px">日期</th>
+              <th class="center" style="width:46px">星期</th>
+              <th class="center" style="width:58px">类型</th>
+              <th>起止时间</th>
+              <th class="num" style="width:62px">时长(h)</th>
+              <th>备注</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5" class="num">合计总时长</td>
+              <td class="num">${fmtNum(totalSum)} h</td>
+              <td>共 ${list.length} 条记录</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="rpt-foot">
+          <span>数据来源：加班记离线记录</span>
+          <span>核对签字：_______________</span>
+        </div>`;
+    }
+
+    function setPdfScope(scope) {
+      pdfScope = scope === 'all' ? 'all' : 'month';
+      pdfScopeMonthBtn.classList.toggle('active', pdfScope === 'month');
+      pdfScopeAllBtn.classList.toggle('active', pdfScope === 'all');
+      renderPdfReport();
+    }
+
+    $('openPdfBtn').addEventListener('click', () => {
+      backupModal.classList.remove('open');
+      if (!records.length) return showToast('暂无记录可导出');
+      const ymPrefix = viewYear + '-' + pad2(viewMonth);
+      const hasMonth = records.some((r) => String(r.date || '').startsWith(ymPrefix));
+      setPdfScope(hasMonth ? 'month' : 'all');
+      pdfModal.classList.add('open');
+    });
+
+    $('closePdfBtn').addEventListener('click', () => pdfModal.classList.remove('open'));
+    pdfScopeMonthBtn.addEventListener('click', () => setPdfScope('month'));
+    pdfScopeAllBtn.addEventListener('click', () => setPdfScope('all'));
+
+    $('printPdfBtn').addEventListener('click', () => {
+      const suffix = pdfScope === 'month' ? `${viewYear}年${pad2(viewMonth)}月` : '全部记录';
+      const prevTitle = document.title;
+      document.title = `加班时长统计表_${suffix}`;
+      const restore = () => { document.title = prevTitle; window.removeEventListener('afterprint', restore); };
+      window.addEventListener('afterprint', restore);
+      window.print();
+      setTimeout(() => { document.title = prevTitle; }, 2500);
     });
 
     $('importJsonInput').addEventListener('change', async (e) => {

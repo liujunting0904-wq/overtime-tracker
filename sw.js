@@ -1,4 +1,4 @@
-const CACHE_NAME = 'overtime-tracker-v6';
+const CACHE_NAME = 'overtime-tracker-v7';
 const ASSETS = [
   './',
   './index.html',

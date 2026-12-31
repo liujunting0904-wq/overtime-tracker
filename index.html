@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="加班记" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%231C1C1E'/%3E%3Ccircle cx='96' cy='96' r='52' fill='none' stroke='%23FFFFFF' stroke-width='10'/%3E%3Cpath d='M96 64v34l22 15' fill='none' stroke='%230A84FF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>加班记</title>
+  <style>
+    :root {
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --fill: rgba(118, 118, 128, 0.12);
+      --fill-second: rgba(120, 120, 128, 0.08);
+      --text: #000000;
+      --sub: #8E8E93;
+      --sep: rgba(60, 60, 67, 0.14);
+      --tint: #007AFF;
+      --danger: #FF3B30;
+      --seg-thumb: #FFFFFF;
+      --sheet-bg: rgba(255, 255, 255, 0.86);
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: #1C1C1E;
+        --fill: rgba(118, 118, 128, 0.24);
+        --fill-second: rgba(120, 120, 128, 0.18);
+        --text: #FFFFFF;
+        --sub: #8E8E93;
+        --sep: rgba(84, 84, 88, 0.45);
+        --tint: #0A84FF;
+        --danger: #FF453A;
+        --seg-thumb: #636366;
+        --sheet-bg: rgba(28, 28, 30, 0.88);
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+    }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: max(12px, env(safe-area-inset-top, 12px)) 16px 28px;
+    }
+    /* Apple iOS 顶部导航与大标题 */
+    .topbar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 10px 2px 16px;
+    }
+    .page-title {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      margin: 0;
+    }
+    .text-btn {
+      border: none;
+      background: none;
+      color: var(--tint);
+      font-size: 15px;
+      font-weight: 400;
+      padding: 4px 2px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .text-btn:active { opacity: 0.45; }
+
+    /* 极简月度概览卡片 */
+    .summary-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 20px 20px;
+      margin-bottom: 22px;
+    }
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .month-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sub);
+      cursor: pointer;
+    }
+    .month-arrows { display: flex; gap: 6px; }
+    .arrow-btn {
+      border: none;
+      background: var(--fill-second);
+      color: var(--tint);
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .arrow-btn:active { opacity: 0.5; }
+    .hero-number {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .hero-val {
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1;
+    }
+    .hero-unit {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--sub);
+    }
+    .hero-foot {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--sub);
+      display: flex;
+      gap: 14px;
+    }
+    /* 分组标题 */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 8px;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--sub);
+    }
+
+    /* iOS Segmented Control */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--fill);
+      padding: 2px;
+      border-radius: 9px;
+      margin-bottom: 12px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--seg-thumb);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.06);
+    }
+
+    /* iOS Inset Grouped List 表单卡片 */
+    .inset-group {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      padding: 8px 16px;
+      position: relative;
+      gap: 12px;
+    }
+    .cell + .cell::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 16px; right: 0;
+      height: 0.5px;
+      background: var(--sep);
+    }
+    .cell-label {
+      font-size: 16px;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .cell-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+    .pill-link {
+      border: none;
+      background: var(--fill-second);
+      color: var(--tint);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+    }
+    .pill-link.active, .pill-link:active {
+      background: var(--tint);
+      color: #FFFFFF;
+    }
+    input[type="date"], input[type="time"], input[type="number"], input[type="text"], select {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      font-family: inherit;
+      text-align: right;
+      outline: none;
+      padding: 4px 0;
+      max-width: 100%;
+    }
+    input[type="date"], input[type="time"] {
+      background: var(--fill-second);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    input[type="text"]::placeholder, input[type="number"]::placeholder { color: var(--sub); }
+    select {
+      color: var(--sub);
+      direction: rtl;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+
+    /* 快捷小时胶囊条 */
+    .quick-hours-bar {
+      display: flex;
+      gap: 6px;
+      padding: 2px 16px 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick-hours-bar::-webkit-scrollbar { display: none; }
+    .hour-pill {
+      flex: 1;
+      min-width: 40px;
+      border: none;
+      background: var(--fill-second);
+      color: var(--text);
+      padding: 6px 0;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .hour-pill.selected {
+      background: var(--tint);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .submit-row {
+      display: flex;
+      gap: 10px;
+      margin: 14px 0 26px;
+    }
+    .btn-primary {
+      flex: 1;
+      background: var(--tint);
+      color: #FFFFFF;
+      border: none;
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-primary:active { opacity: 0.78; }
+    .btn-cancel {
+      background: var(--fill);
+      color: var(--text);
+      border: none;
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .cell.has-sep::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 16px; right: 0;
+      height: 0.5px;
+      background: var(--sep);
+    }
+
+    /* 明细列表 (Inset Grouped List) */
+    .list-group {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .rec-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      gap: 12px;
+      position: relative;
+      cursor: pointer;
+    }
+    .rec-row:active { background: var(--fill-second); }
+    .rec-row + .rec-row::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 16px; right: 0;
+      height: 0.5px;
+      background: var(--sep);
+    }
+    .rec-main { flex: 1; min-width: 0; }
+    .rec-title {
+      font-size: 16px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rec-tag-dot {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--sub);
+    }
+    .rec-sub {
+      font-size: 13px;
+      color: var(--sub);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rec-end {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .rec-val {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .rec-val small {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--sub);
+      margin-left: 2px;
+    }
+    .del-icon-btn {
+      border: none;
+      background: none;
+      color: var(--sub);
+      padding: 4px;
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0.55;
+    }
+    .del-icon-btn:hover, .del-icon-btn:active { color: var(--danger); opacity: 1; }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--sub);
+      font-size: 14px;
+    }
+
+    /* iOS Action Sheet 底部毛玻璃菜单 */
+    .sheet-mask {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.32);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 50;
+    }
+    .sheet-mask.open { display: flex; }
+    .sheet-wrap { width: 100%; max-width: 460px; }
+    .sheet-group {
+      background: var(--sheet-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .sheet-tip {
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--sub);
+      border-bottom: 0.5px solid var(--sep);
+    }
+    .sheet-btn {
+      display: block;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--tint);
+      font-size: 17px;
+      font-weight: 400;
+      padding: 15px 16px;
+      text-align: center;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .sheet-btn + .sheet-btn, .sheet-btn + label.sheet-btn, label.sheet-btn + .sheet-btn {
+      border-top: 0.5px solid var(--sep);
+    }
+    .sheet-btn:active { background: var(--fill); }
+    .sheet-cancel {
+      background: var(--card);
+      border-radius: 14px;
+      font-weight: 600;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      top: 18px;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--sheet-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: var(--text);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 100;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1 class="page-title">加班记</h1>
+      <button class="text-btn" id="openBackupBtn" type="button">数据</button>
+    </header>
+
+    <section class="summary-card">
+      <div class="month-bar">
+        <span class="month-title" id="monthLabel" title="点击回到本月">----年--月</span>
+        <div class="month-arrows">
+          <button class="arrow-btn" id="prevMonthBtn" type="button" aria-label="上个月">‹</button>
+          <button class="arrow-btn" id="nextMonthBtn" type="button" aria-label="下个月">›</button>
+        </div>
+      </div>
+      <div class="hero-number">
+        <span class="hero-val" id="monthHours">0</span>
+        <span class="hero-unit">小时</span>
+      </div>
+      <div class="hero-foot">
+        <span>本月 <span id="monthCount">0</span> 次</span>
+        <span>·</span>
+        <span>累计 <span id="totalHours">0</span> 小时</span>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <span id="formTitle">新增记录</span>
+      <span id="calcSubHint"></span>
+    </div>
+
+    <div class="segmented" role="tablist">
+      <button type="button" class="seg-btn active" id="modeTimeBtn">起止时间</button>
+      <button type="button" class="seg-btn" id="modeDirectBtn">直接填时长</button>
+    </div>
+
+    <form id="otForm" autocomplete="off">
+      <div class="inset-group">
+        <div class="cell">
+          <span class="cell-label">日期</span>
+          <div class="cell-right">
+            <button type="button" class="pill-link" data-day-offset="0">今天</button>
+            <button type="button" class="pill-link" data-day-offset="-1">昨天</button>
+            <input type="date" id="dateInput" required />
+          </div>
+        </div>
+
+        <!-- 起止时间模式行 -->
+        <div class="cell has-sep mode-time">
+          <span class="cell-label">开始</span>
+          <div class="cell-right">
+            <input type="time" id="startTimeInput" value="18:30" />
+          </div>
+        </div>
+
+        <div class="cell has-sep mode-time">
+          <span class="cell-label">结束</span>
+          <div class="cell-right">
+            <button type="button" class="pill-link" id="fillNowBtn">现在</button>
+            <input type="time" id="endTimeInput" value="20:30" />
+          </div>
+        </div>
+
+        <div class="cell has-sep mode-time">
+          <span class="cell-label">扣除休息</span>
+          <div class="cell-right">
+            <select id="breakSelect" aria-label="扣除休息时间">
+              <option value="0">不扣除</option>
+              <option value="30">30 分钟</option>
+              <option value="60">1 小时</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 直接填时长模式行 -->
+        <div class="cell has-sep mode-direct hidden">
+          <span class="cell-label">时长</span>
+          <div class="cell-right">
+            <input type="number" id="directHoursInput" step="0.25" min="0.25" max="24" value="2" placeholder="0" style="width:90px;font-weight:600" />
+            <span style="color:var(--sub);font-size:15px">小时</span>
+          </div>
+        </div>
+        <div class="quick-hours-bar mode-direct hidden" id="quickHourChips">
+          <button type="button" class="hour-pill" data-hours="0.5">0.5</button>
+          <button type="button" class="hour-pill" data-hours="1">1</button>
+          <button type="button" class="hour-pill" data-hours="1.5">1.5</button>
+          <button type="button" class="hour-pill selected" data-hours="2">2</button>
+          <button type="button" class="hour-pill" data-hours="3">3</button>
+          <button type="button" class="hour-pill" data-hours="4">4</button>
+          <button type="button" class="hour-pill" data-hours="8">8</button>
+        </div>
+
+        <div class="cell has-sep">
+          <span class="cell-label">类型</span>
+          <div class="cell-right">
+            <select id="tagSelect" aria-label="加班类型">
+              <option value="weekday">工作日</option>
+              <option value="weekend">周末</option>
+              <option value="holiday">节假日</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cell has-sep">
+          <span class="cell-label">备注</span>
+          <div class="cell-right">
+            <input type="text" id="noteInput" maxlength="100" placeholder="选填" style="width:100%" />
+          </div>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <button type="button" class="btn-cancel hidden" id="cancelEditBtn">取消</button>
+        <button type="submit" class="btn-primary" id="saveBtn">记录 2 小时</button>
+      </div>
+    </form>
+
+    <div class="section-head">
+      <span>记录明细</span>
+      <span id="listSummary"></span>
+    </div>
+    <section class="list-group" id="recordList"></section>
+  </div>
+
+  <!-- iOS Action Sheet 底部数据菜单 -->
+  <div class="sheet-mask" id="backupModal" role="dialog" aria-modal="true">
+    <div class="sheet-wrap">
+      <div class="sheet-group">
+        <div class="sheet-tip">数据自动离线保存在本机，断网永久可用</div>
+        <button type="button" class="sheet-btn" id="exportCsvBtn">导出表格 (.csv)</button>
+        <button type="button" class="sheet-btn" id="exportJsonBtn">导出备份 (.json)</button>
+        <label class="sheet-btn" style="cursor:pointer">
+          <span>恢复备份 (.json)</span>
+          <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+        </label>
+        <button type="button" class="sheet-btn" id="checkUpdateBtn">检查界面更新</button>
+      </div>
+      <button type="button" class="sheet-btn sheet-cancel" id="closeBackupBtn">取消</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>
+  (function () {
+    'use strict';
+
+    const LS_KEY = 'ot_tracker_records_v1';
+    const PREF_KEY = 'ot_tracker_prefs_v1';
+    const DB_NAME = 'OvertimeTrackerDB';
+    const STORE_NAME = 'kv';
+    const WEEK_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const TAG_LABELS = { weekday: '工作日', weekend: '周末', holiday: '节假日' };
+
+    function openIDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+    }
+
+    async function idbGet(key) {
+      const db = await openIDB();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+    }
+
+    async function idbSet(key, val) {
+      const db = await openIDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_) { resolve(); }
+      });
+    }
+
+    async function loadRecords() {
+      let lsData = null;
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) lsData = JSON.parse(raw);
+      } catch (_) {}
+      const idbData = await idbGet(LS_KEY);
+      if (Array.isArray(idbData) && Array.isArray(lsData)) {
+        return idbData.length >= lsData.length ? idbData : lsData;
+      }
+      return Array.isArray(idbData) ? idbData : (Array.isArray(lsData) ? lsData : []);
+    }
+
+    async function saveRecords(list) {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch (_) {}
+      await idbSet(LS_KEY, list);
+    }
+
+    function loadPrefs() {
+      try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); }
+      catch (_) { return {}; }
+    }
+
+    function savePrefs(patch) {
+      try {
+        localStorage.setItem(PREF_KEY, JSON.stringify(Object.assign(loadPrefs(), patch)));
+      } catch (_) {}
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function formatDateStr(d) {
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+
+    function getOffsetDateStr(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return formatDateStr(d);
+    }
+
+    function getWeekdayIndex(dateStr) {
+      const p = dateStr.split('-').map(Number);
+      return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]).getDay() : 1;
+    }
+
+    function parseMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return null;
+      const [h, m] = hhmm.split(':').map(Number);
+      return (Number.isNaN(h) || Number.isNaN(m)) ? null : (h * 60 + m);
+    }
+
+    function calcTimeSpanHours(startStr, endStr, breakMins) {
+      const s = parseMinutes(startStr);
+      const e = parseMinutes(endStr);
+      if (s === null || e === null) return { hours: 0, crossDay: false };
+      let diff = e - s;
+      let crossDay = false;
+      if (diff <= 0) { diff += 24 * 60; crossDay = true; }
+      const netMins = Math.max(0, diff - (Number(breakMins) || 0));
+      return { hours: Math.round((netMins / 60) * 100) / 100, crossDay };
+    }
+
+    function fmtNum(n) {
+      const v = Math.round(Number(n || 0) * 100) / 100;
+      return String(v);
+    }
+    const prefs = loadPrefs();
+    let records = [];
+    let currentMode = prefs.mode === 'direct' ? 'direct' : 'time';
+    let editingId = null;
+
+    const now = new Date();
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth() + 1;
+
+    const $ = (id) => document.getElementById(id);
+    const monthLabel = $('monthLabel');
+    const monthHoursEl = $('monthHours');
+    const monthCountEl = $('monthCount');
+    const totalHoursEl = $('totalHours');
+    const modeTimeBtn = $('modeTimeBtn');
+    const modeDirectBtn = $('modeDirectBtn');
+    const dateInput = $('dateInput');
+    const startTimeInput = $('startTimeInput');
+    const endTimeInput = $('endTimeInput');
+    const breakSelect = $('breakSelect');
+    const directHoursInput = $('directHoursInput');
+    const tagSelect = $('tagSelect');
+    const noteInput = $('noteInput');
+    const recordListEl = $('recordList');
+    const listSummaryEl = $('listSummary');
+    const formTitleEl = $('formTitle');
+    const calcSubHint = $('calcSubHint');
+    const cancelEditBtn = $('cancelEditBtn');
+    const saveBtn = $('saveBtn');
+    const toastEl = $('toast');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function getActiveHoursResult() {
+      if (currentMode === 'time') {
+        return calcTimeSpanHours(startTimeInput.value, endTimeInput.value, Number(breakSelect.value));
+      }
+      const h = Math.round((Number(directHoursInput.value) || 0) * 100) / 100;
+      return { hours: Math.max(0, h), crossDay: false };
+    }
+
+    function refreshActionState() {
+      const { hours, crossDay } = getActiveHoursResult();
+      if (currentMode === 'time') {
+        calcSubHint.textContent = crossDay ? '跨午夜至次日' : '';
+      } else {
+        calcSubHint.textContent = '';
+      }
+      const prefix = editingId ? '保存修改' : '记录';
+      saveBtn.textContent = hours > 0 ? `${prefix} ${fmtNum(hours)} 小时` : prefix;
+      return { hours, crossDay };
+    }
+
+    function setMode(mode) {
+      currentMode = mode === 'direct' ? 'direct' : 'time';
+      modeTimeBtn.classList.toggle('active', currentMode === 'time');
+      modeDirectBtn.classList.toggle('active', currentMode === 'direct');
+      document.querySelectorAll('.mode-time').forEach((el) => el.classList.toggle('hidden', currentMode !== 'time'));
+      document.querySelectorAll('.mode-direct').forEach((el) => el.classList.toggle('hidden', currentMode !== 'direct'));
+      savePrefs({ mode: currentMode });
+      refreshActionState();
+    }
+
+    function autoDetectTagByDate(dateStr) {
+      const day = getWeekdayIndex(dateStr);
+      tagSelect.value = (day === 0 || day === 6) ? 'weekend' : 'weekday';
+    }
+
+    function syncDatePills() {
+      const today = getOffsetDateStr(0);
+      const yest = getOffsetDateStr(-1);
+      document.querySelectorAll('[data-day-offset]').forEach((btn) => {
+        const target = Number(btn.dataset.dayOffset) === 0 ? today : yest;
+        btn.classList.toggle('active', dateInput.value === target);
+      });
+    }
+
+    function syncHourChips() {
+      const val = Number(directHoursInput.value);
+      document.querySelectorAll('#quickHourChips .hour-pill').forEach((chip) => {
+        chip.classList.toggle('selected', Number(chip.dataset.hours) === val);
+      });
+      refreshActionState();
+    }
+
+    function renderAll() {
+      const ymPrefix = viewYear + '-' + pad2(viewMonth);
+      monthLabel.textContent = `${viewYear}年${viewMonth}月`;
+
+      let totalAll = 0;
+      const monthItems = [];
+      for (const r of records) {
+        totalAll += Number(r.hours) || 0;
+        if (String(r.date || '').startsWith(ymPrefix)) monthItems.push(r);
+      }
+
+      monthItems.sort((a, b) => a.date !== b.date ? b.date.localeCompare(a.date) : (b.createdAt || 0) - (a.createdAt || 0));
+
+      const monthSum = monthItems.reduce((acc, r) => acc + (Number(r.hours) || 0), 0);
+      monthHoursEl.textContent = fmtNum(monthSum);
+      monthCountEl.textContent = String(monthItems.length);
+      totalHoursEl.textContent = fmtNum(totalAll);
+      listSummaryEl.textContent = monthItems.length ? `${monthItems.length} 条` : '';
+
+      if (monthItems.length === 0) {
+        recordListEl.innerHTML = `<div class="empty-state">本月暂无记录</div>`;
+        return;
+      }
+
+      recordListEl.innerHTML = monthItems.map((r) => {
+        const [, mStr, dStr] = r.date.split('-');
+        const dateTitle = `${Number(mStr)}月${Number(dStr)}日 ${WEEK_NAMES[getWeekdayIndex(r.date)] || ''}`;
+        const tagNote = r.tag && r.tag !== 'weekday' ? `<span class="rec-tag-dot">· ${TAG_LABELS[r.tag]}</span>` : '';
+        const parts = [];
+        if (r.mode === 'time' && r.startTime && r.endTime) {
+          parts.push(`${r.startTime}–${r.crossDay ? '次日' : ''}${r.endTime}`);
+        }
+        if (r.note) parts.push(r.note);
+        const subHtml = parts.length ? `<div class="rec-sub">${escapeHtml(parts.join(' · '))}</div>` : '';
+        return `
+          <div class="rec-row" data-id="${escapeHtml(r.id)}">
+            <div class="rec-main">
+              <div class="rec-title">${escapeHtml(dateTitle)} ${tagNote}</div>
+              ${subHtml}
+            </div>
+            <div class="rec-end">
+              <span class="rec-val">${fmtNum(r.hours)}<small>h</small></span>
+              <button type="button" class="del-icon-btn" data-del="${escapeHtml(r.id)}" aria-label="删除">×</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+    function resetEditState() {
+      editingId = null;
+      formTitleEl.textContent = '新增记录';
+      cancelEditBtn.classList.add('hidden');
+      noteInput.value = '';
+      refreshActionState();
+    }
+
+    function startEditRecord(id) {
+      const target = records.find((r) => r.id === id);
+      if (!target) return;
+      editingId = target.id;
+      formTitleEl.textContent = '编辑记录';
+      cancelEditBtn.classList.remove('hidden');
+
+      dateInput.value = target.date;
+      syncDatePills();
+      tagSelect.value = TAG_LABELS[target.tag] ? target.tag : 'weekday';
+      noteInput.value = target.note || '';
+      if (target.mode === 'time' && target.startTime && target.endTime) {
+        startTimeInput.value = target.startTime;
+        endTimeInput.value = target.endTime;
+        breakSelect.value = String(target.breakMinutes || 0);
+        setMode('time');
+      } else {
+        directHoursInput.value = target.hours;
+        syncHourChips();
+        setMode('direct');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    modeTimeBtn.addEventListener('click', () => setMode('time'));
+    modeDirectBtn.addEventListener('click', () => setMode('direct'));
+
+    document.querySelectorAll('[data-day-offset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dStr = getOffsetDateStr(Number(btn.dataset.dayOffset));
+        dateInput.value = dStr;
+        syncDatePills();
+        autoDetectTagByDate(dStr);
+      });
+    });
+
+    dateInput.addEventListener('change', () => {
+      syncDatePills();
+      if (dateInput.value) autoDetectTagByDate(dateInput.value);
+    });
+
+    startTimeInput.addEventListener('input', () => {
+      savePrefs({ defaultStart: startTimeInput.value });
+      refreshActionState();
+    });
+    endTimeInput.addEventListener('input', refreshActionState);
+    breakSelect.addEventListener('change', () => {
+      savePrefs({ breakMinutes: Number(breakSelect.value) });
+      refreshActionState();
+    });
+
+    $('fillNowBtn').addEventListener('click', () => {
+      const t = new Date();
+      endTimeInput.value = pad2(t.getHours()) + ':' + pad2(t.getMinutes());
+      refreshActionState();
+    });
+
+    document.querySelectorAll('#quickHourChips .hour-pill').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        directHoursInput.value = chip.dataset.hours;
+        syncHourChips();
+      });
+    });
+    directHoursInput.addEventListener('input', syncHourChips);
+
+    cancelEditBtn.addEventListener('click', resetEditState);
+
+    $('otForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const date = dateInput.value;
+      if (!date) return showToast('请选择日期');
+
+      const { hours, crossDay } = getActiveHoursResult();
+      if (hours <= 0 || hours > 24) return showToast('请填写有效时长');
+
+      const payload = {
+        id: editingId || ('ot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+        date,
+        mode: currentMode,
+        startTime: currentMode === 'time' ? startTimeInput.value : '',
+        endTime: currentMode === 'time' ? endTimeInput.value : '',
+        crossDay: currentMode === 'time' ? crossDay : false,
+        breakMinutes: currentMode === 'time' ? Number(breakSelect.value) : 0,
+        hours,
+        tag: tagSelect.value,
+        note: noteInput.value.trim(),
+        createdAt: editingId
+          ? ((records.find((r) => r.id === editingId) || {}).createdAt || Date.now())
+          : Date.now()
+      };
+
+      if (editingId) {
+        records = records.map((r) => (r.id === editingId ? payload : r));
+        showToast('已更新');
+      } else {
+        records.push(payload);
+        showToast(`已记录 ${fmtNum(hours)} 小时`);
+      }
+
+      const [y, m] = date.split('-').map(Number);
+      if (y && m) { viewYear = y; viewMonth = m; }
+
+      await saveRecords(records);
+      resetEditState();
+      renderAll();
+    });
+
+    recordListEl.addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('button[data-del]');
+      if (delBtn) {
+        e.stopPropagation();
+        const id = delBtn.dataset.del;
+        if (!window.confirm('删除这条记录？')) return;
+        records = records.filter((r) => r.id !== id);
+        if (editingId === id) resetEditState();
+        await saveRecords(records);
+        renderAll();
+        showToast('已删除');
+        return;
+      }
+      const row = e.target.closest('.rec-row[data-id]');
+      if (row) startEditRecord(row.dataset.id);
+    });
+
+    $('prevMonthBtn').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+      renderAll();
+    });
+    $('nextMonthBtn').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+      renderAll();
+    });
+    monthLabel.addEventListener('click', () => {
+      const t = new Date();
+      viewYear = t.getFullYear();
+      viewMonth = t.getMonth() + 1;
+      renderAll();
+    });
+
+    const backupModal = $('backupModal');
+    $('openBackupBtn').addEventListener('click', () => backupModal.classList.add('open'));
+    $('closeBackupBtn').addEventListener('click', () => backupModal.classList.remove('open'));
+    $('checkUpdateBtn').addEventListener('click', async () => {
+      backupModal.classList.remove('open');
+      if (!navigator.onLine) return showToast('当前处于离线状态，联网后可更新');
+      showToast('正在获取最新版本…');
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update()));
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        setTimeout(() => location.reload(), 350);
+      } catch (_) {
+        location.reload();
+      }
+    });
+    backupModal.addEventListener('click', (e) => {
+      if (e.target === backupModal) backupModal.classList.remove('open');
+    });
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a);
+      a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    $('exportJsonBtn').addEventListener('click', () => {
+      const data = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), records }, null, 2);
+      triggerDownload(`加班记备份_${formatDateStr(new Date())}.json`, data, 'application/json;charset=utf-8');
+      backupModal.classList.remove('open');
+      showToast('已导出备份');
+    });
+
+    $('exportCsvBtn').addEventListener('click', () => {
+      if (!records.length) return showToast('暂无记录');
+      const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
+      const header = ['日期', '星期', '类型', '开始', '结束', '扣除休息(分)', '时长(小时)', '备注'];
+      const rows = sorted.map((r) => [
+        r.date, WEEK_NAMES[getWeekdayIndex(r.date)] || '', TAG_LABELS[r.tag] || '工作日',
+        r.startTime || '', r.endTime ? ((r.crossDay ? '次日' : '') + r.endTime) : '',
+        r.breakMinutes || 0, r.hours, '"' + String(r.note || '').replace(/"/g, '""') + '"'
+      ].join(','));
+      triggerDownload(`加班明细_${formatDateStr(new Date())}.csv`, '\uFEFF' + [header.join(','), ...rows].join('\r\n'), 'text/csv;charset=utf-8');
+      backupModal.classList.remove('open');
+      showToast('已导出表格');
+    });
+
+    $('importJsonInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : null);
+        if (!incoming) throw new Error('bad');
+        const map = new Map(records.map((r) => [r.id, r]));
+        for (const item of incoming) {
+          if (item && item.date && Number(item.hours) > 0) {
+            const id = item.id || ('ot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+            map.set(id, Object.assign({ id }, item));
+          }
+        }
+        records = Array.from(map.values());
+        await saveRecords(records);
+        renderAll();
+        backupModal.classList.remove('open');
+        showToast(`已恢复 ${records.length} 条记录`);
+      } catch (_) { showToast('文件格式不正确'); }
+    });
+
+    async function init() {
+      const todayStr = getOffsetDateStr(0);
+      dateInput.value = todayStr;
+      syncDatePills();
+      autoDetectTagByDate(todayStr);
+
+      if (prefs.defaultStart) startTimeInput.value = prefs.defaultStart;
+      if (prefs.breakMinutes) breakSelect.value = String(prefs.breakMinutes);
+      const curTime = new Date();
+      const curMins = curTime.getHours() * 60 + curTime.getMinutes();
+      const startMins = parseMinutes(startTimeInput.value) || (18 * 60 + 30);
+      endTimeInput.value = (curMins > startMins || curTime.getHours() < 4)
+        ? (pad2(curTime.getHours()) + ':' + pad2(curTime.getMinutes()))
+        : '20:30';
+
+      setMode(currentMode);
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+      records = await loadRecords();
+      await saveRecords(records);
+      renderAll();
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

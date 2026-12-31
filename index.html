@@ -6,10 +6,16 @@
   <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="full-screen" content="yes" />
+  <meta name="browsermode" content="application" />
+  <meta name="x5-fullscreen" content="true" />
+  <meta name="x5-page-mode" content="app" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="加班记" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%231C1C1E'/%3E%3Ccircle cx='96' cy='96' r='52' fill='none' stroke='%23FFFFFF' stroke-width='10'/%3E%3Cpath d='M96 64v34l22 15' fill='none' stroke='%230A84FF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>加班记</title>
   <style>
@@ -57,6 +63,19 @@
       margin: 0 auto;
       padding: max(12px, env(safe-area-inset-top, 12px)) 16px 28px;
     }
+    html.vp-clamped, html.vp-clamped body {
+      width: var(--vp-w) !important;
+      max-width: var(--vp-w) !important;
+      overflow-x: hidden !important;
+      margin: 0 !important;
+    }
+    html.vp-clamped .app { max-width: none; width: 100%; margin: 0; }
+    html.vp-clamped .sheet-mask, html.vp-clamped .pdf-modal {
+      right: auto !important;
+      width: var(--vp-w) !important;
+    }
+    html.vp-clamped .toast { left: calc(var(--vp-w) / 2) !important; }
+    html.vp-zoomed .app, html.vp-zoomed .sheet-wrap { max-width: none !important; width: 100% !important; }
     /* Apple iOS 顶部导航与大标题 */
     .topbar {
       display: flex;
@@ -597,6 +616,7 @@
 
     @media print {
       @page { size: A4 portrait; margin: 12mm; }
+      html, body { width: auto !important; max-width: none !important; zoom: 1 !important; overflow: visible !important; }
       body { background: #FFFFFF !important; padding: 0 !important; }
       .app, .sheet-mask, .toast, .pdf-topbar, .pdf-hint { display: none !important; }
       .pdf-modal {
@@ -624,7 +644,10 @@
   <div class="app">
     <header class="topbar">
       <h1 class="page-title">加班记</h1>
-      <button class="text-btn" id="openBackupBtn" type="button">数据</button>
+      <div style="display:flex;align-items:center;gap:14px">
+        <button class="text-btn hidden" id="installAppBtn" type="button">App 版</button>
+        <button class="text-btn" id="openBackupBtn" type="button">数据</button>
+      </div>
     </header>
 
     <section class="summary-card">
@@ -775,6 +798,21 @@
     <div class="pdf-scroll">
       <div class="pdf-hint">iPhone 点打印页顶部「分享」图标即可存储为 PDF 到文件或发微信；安卓 / 电脑选「另存为 PDF」</div>
       <div class="pdf-paper" id="pdfPaper"></div>
+    </div>
+  </div>
+
+  <!-- 安卓独立全屏 App 安装引导菜单 -->
+  <div class="sheet-mask" id="installGuideModal" role="dialog" aria-modal="true">
+    <div class="sheet-wrap">
+      <div class="sheet-group">
+        <div class="sheet-tip" style="line-height:1.6;text-align:left;font-size:13px;color:var(--text)">
+          <strong>如何去掉浏览器边框变成真 App 版：</strong><br/>
+          1. <strong>独立 App（最推荐）</strong>：点下方复制链接，用手机上的 <strong>Edge 或 Chrome 浏览器</strong>打开，点右上角「App 版」或浏览器菜单「安装应用」，装好后即为无地址栏、无底栏的独立离线 App。<br/>
+          2. <strong>小米自带浏览器设置</strong>：点底部菜单 <code>≡</code> → 设置 → 开启<strong>「全屏模式」</strong>，并将网页浏览标识(UA)设为<strong>「手机版/默认」</strong>。
+        </div>
+        <button type="button" class="sheet-btn" id="copyAppUrlBtn" style="font-weight:600">复制安装链接</button>
+      </div>
+      <button type="button" class="sheet-btn sheet-cancel" id="closeInstallGuideBtn">知道了</button>
     </div>
   </div>
 
@@ -1396,6 +1434,10 @@
     });
 
     async function init() {
+      applyMobileViewportFix();
+      window.addEventListener('orientationchange', () => setTimeout(applyMobileViewportFix, 150));
+      setupAppInstall();
+
       const todayStr = getOffsetDateStr(0);
       dateInput.value = todayStr;
       syncDatePills();
@@ -1423,6 +1465,86 @@
     }
 
     init();
+
+    function applyMobileViewportFix() {
+      const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      if (!hasTouch) return;
+      const minScreen = Math.min(window.screen.width || 9999, window.screen.height || 9999);
+      const isPortraitTouch = window.innerHeight > window.innerWidth && (navigator.maxTouchPoints || 0) >= 2;
+      if (minScreen > 600 && !isPortraitTouch) return;
+
+      const root = document.documentElement;
+      root.classList.remove('vp-clamped', 'vp-zoomed');
+      root.style.removeProperty('--vp-w');
+      document.body.style.zoom = '';
+
+      const lw = root.clientWidth || window.innerWidth;
+      if (lw < 620) return;
+
+      const vv = window.visualViewport;
+      if (vv && vv.width && vv.width < lw * 0.85) {
+        root.style.setProperty('--vp-w', Math.round(vv.width) + 'px');
+        root.classList.add('vp-clamped');
+        window.scrollTo(0, 0);
+      } else {
+        root.classList.add('vp-zoomed');
+        document.body.style.zoom = (lw / 390).toFixed(4);
+      }
+    }
+
+    function setupAppInstall() {
+      const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches)
+        || window.navigator.standalone === true;
+      if (isStandalone) return;
+
+      const installBtn = $('installAppBtn');
+      const guideModal = $('installGuideModal');
+      let deferredPrompt = null;
+
+      const isAndroid = /Android/i.test(navigator.userAgent)
+        || (('ontouchstart' in window || navigator.maxTouchPoints > 0) && !/iPhone|iPad|iPod/i.test(navigator.userAgent) && Math.min(screen.width, screen.height) <= 600);
+
+      if (isAndroid) installBtn.classList.remove('hidden');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.textContent = '安装 App';
+        installBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        installBtn.classList.add('hidden');
+        showToast('已安装到桌面，请从桌面打开');
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice.catch(() => {});
+          deferredPrompt = null;
+        } else {
+          guideModal.classList.add('open');
+        }
+      });
+
+      $('closeInstallGuideBtn').addEventListener('click', () => guideModal.classList.remove('open'));
+      guideModal.addEventListener('click', (e) => {
+        if (e.target === guideModal) guideModal.classList.remove('open');
+      });
+      $('copyAppUrlBtn').addEventListener('click', async () => {
+        const url = 'https://liujunting0904-wq.github.io/overtime-tracker/';
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('链接已复制，请去 Edge 或 Chrome 打开');
+        } catch (_) {
+          showToast(url);
+        }
+        guideModal.classList.remove('open');
+      });
+    }
   })();
   </script>
 </body>

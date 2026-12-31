@@ -1,9 +1,11 @@
-const CACHE_NAME = 'overtime-tracker-v5';
+const CACHE_NAME = 'overtime-tracker-v6';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -24,7 +26,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// 联网时优先获取最新版并更新本地缓存（1.5秒超时或断网时立即使用本地离线缓存）
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
